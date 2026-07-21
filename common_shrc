@@ -500,3 +500,11 @@ export IRB_HISTORY_PATH="${HISTRY_DIRECTORY}/irb_history" # irbrc と併用し�
 # export CLAUDE_CODE_EFFORT_LEVEL='max'
 
 export CLOUDSDK_PYTHON_SITEPACKAGES=1
+
+# Linux IME
+if which fcitx5 >/dev/null 2>&1; then
+    export GTK_IM_MODULE=fcitx
+    export QT_IM_MODULE=fcitx
+    export XMODIFIERS=@im=fcitx
+    export INPUT_METHOD=fcitx
+fi
