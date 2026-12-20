@@ -256,11 +256,6 @@ safe_source "${ORG_DIR}/common_sh_alias" 'alias'
 #    safe_source "${ORG_DIR}/common_sh_alias_ubuntu"
 #fi
 
-# ssh-agent について、あればそのまま使って、かつ、 screen 先でも困らないようにするやつ。 ssh 接続先では読まないようにする。
-if [ -z "${SSH_CONNECTION}" ] && [ -z "${SSH_CLIENT}" ] && [ -z "${SSH_TTY}" ]; then
-    safe_source "${ORG_DIR}/env_ssh_auth_sock" 'ssh_sock'
-fi
-
 # Ubuntu に ssh したときに Xauthority を良い感じにしたい。
 if [ "${UNAME}" = 'Linux' ]; then
     safe_source "${ORG_DIR}/env_xauthority_over_ssh" 'xauth'
