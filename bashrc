@@ -256,11 +256,6 @@ safe_source "${ORG_DIR}/common_sh_alias" 'alias'
 #    safe_source "${ORG_DIR}/common_sh_alias_ubuntu"
 #fi
 
-# Ubuntu に ssh したときに Xauthority を良い感じにしたい。
-if [ "${UNAME}" = 'Linux' ]; then
-    safe_source "${ORG_DIR}/env_xauthority_over_ssh" 'xauth'
-fi
-
 # 最後に local があれば
 safe_source "${HOME}/.bashrc_local" 'bashrc_local'
 

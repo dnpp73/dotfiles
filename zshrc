@@ -390,11 +390,6 @@ elif which batcat >/dev/null 2>&1; then
     alias bathelp='batcat --plain --language=help'
 fi
 
-# Ubuntu に ssh したときに Xauthority を良い感じにしたい。
-if [ "${UNAME}" = 'Linux' ]; then
-    safe_source "${ORG_DIR}/env_xauthority_over_ssh" 'xauth'
-fi
-
 # Mac iTerm2 Shell Integration
 if [ "${UNAME}" = 'Darwin' ]; then
     safe_source "${HOME}/.iterm2_shell_integration.zsh" 'iterm2'
