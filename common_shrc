@@ -57,15 +57,11 @@ MANPATHS=(
 for m in "${MANPATHS[@]}"; do
     [ -d "${m}" ] && MANPATH="${m}:${MANPATH}"
 done
-# shellcheck disable=SC2001
-MANPATH=$(echo "${MANPATH}" | sed -e 's/:$//')
+MANPATH="${MANPATH%:}"
 export MANPATH
 
 # PATH
 # 上の方が優先度が低い。ディレクトリがあれば追加していく。
-# OLD_PATH を : で区切って配列に変換
-OLD_PATHS=()
-while IFS='' read -r line; do OLD_PATHS+=("${line}"); done < <(echo "${PATH}" | tr ':' '\n')
 NEW_PATH=''
 PATHS=(
     '/usr/games'
@@ -76,6 +72,8 @@ PATHS=(
     '/usr/sbin'
     '/usr/bin'
     '/snap/bin'
+    '/usr/local/sbin'
+    '/usr/local/bin'
 
     # cuda
     /usr/local/cuda/bin
@@ -102,8 +100,6 @@ PATHS=(
     # '/usr/local/opt/gawk/libexec/gnubin'
     # '/usr/local/opt/gnu-tar/libexec/gnubin'
     # '/usr/local/opt/grep/libexec/gnubin'
-    # '/usr/local/sbin'
-    # '/usr/local/bin'
     # '/usr/local/go/bin'
 
     # homebrew Apple M1
@@ -176,22 +172,26 @@ PATHS=(
     # opencode
     "${HOME}/.opencode/bin"
 )
-# OLD_PATHS の内容を PATHS に追加（重複を避ける）
-for oldpath in "${OLD_PATHS[@]}"; do
-    for p in "${PATHS[@]}"; do
-        if [ "${oldpath}" = "${p}" ]; then
-            # echo "dup: ${oldpath}"
-            continue 2
-        fi
-    done
-    # echo "add: ${oldpath}"
-    PATHS=("${oldpath}" "${PATHS[@]}")
+known_paths=':'
+for p in "${PATHS[@]}"; do
+    known_paths="${known_paths}${p}:"
+done
+rest="${PATH}:"
+while [ -n "${rest}" ]; do
+    entry="${rest%%:*}"
+    rest="${rest#*:}"
+    case "${known_paths}" in
+        *":${entry}:"*)
+            continue
+            ;;
+    esac
+    PATHS=("${entry}" "${PATHS[@]}")
+    known_paths="${known_paths}${entry}:"
 done
 for p in "${PATHS[@]}"; do
     [ -e "${p}" ] && NEW_PATH="${p}:${NEW_PATH}"
 done
-# shellcheck disable=SC2001
-PATH=$(echo "${NEW_PATH}" | sed -e 's/:$//')
+PATH="${NEW_PATH%:}"
 export PATH
 
 # JAVA_HOME
@@ -248,8 +248,7 @@ LDFLAGS_LIST=(
 for l in "${LDFLAGS_LIST[@]}"; do
     [ -d "${l}" ] && LDFLAGS="-L${l} ${LDFLAGS}"
 done
-# shellcheck disable=SC2001
-LDFLAGS=$(echo "${LDFLAGS}" | sed -e 's/ $//')
+LDFLAGS="${LDFLAGS% }"
 if [ -d '/opt/homebrew/opt/llvm/lib/c++' ] && [ -d '/opt/homebrew/opt/llvm/lib/unwind' ]; then
     LDFLAGS="${LDFLAGS} -L/opt/homebrew/opt/llvm/lib/c++ -L/opt/homebrew/opt/llvm/lib/unwind -lunwind"
 fi
@@ -297,8 +296,7 @@ INCLUDE_LIST=(
 for c in "${INCLUDE_LIST[@]}"; do
     [ -d "${c}" ] && INCLUDES="-I${c} ${INCLUDES}"
 done
-# shellcheck disable=SC2001
-INCLUDES=$(echo "${INCLUDES}" | sed -e 's/ $//')
+INCLUDES="${INCLUDES% }"
 
 CPPFLAGS="${INCLUDES}"
 export CPPFLAGS
@@ -348,8 +346,7 @@ PKG_CONFIG_PATHS=(
 for p in "${PKG_CONFIG_PATHS[@]}"; do
     [ -d "${p}" ] && PKG_CONFIG_PATH="${p}:${PKG_CONFIG_PATH}"
 done
-# shellcheck disable=SC2001
-PKG_CONFIG_PATH=$(echo "${PKG_CONFIG_PATH}" | sed -e 's/:$//')
+PKG_CONFIG_PATH="${PKG_CONFIG_PATH%:}"
 export PKG_CONFIG_PATH
 
 # LD_LIBRARY_PATH
@@ -361,8 +358,7 @@ LD_LIBRARY_PATHS=(
 for p in "${LD_LIBRARY_PATHS[@]}"; do
     [ -d "${p}" ] && LD_LIBRARY_PATH="${p}:${LD_LIBRARY_PATH}"
 done
-# shellcheck disable=SC2001
-LD_LIBRARY_PATH=$(echo "${LD_LIBRARY_PATH}" | sed -e 's/:$//')
+LD_LIBRARY_PATH="${LD_LIBRARY_PATH%:}"
 export LD_LIBRARY_PATH
 
 if [ -d '/opt/homebrew/opt/llvm' ]; then
@@ -370,18 +366,14 @@ if [ -d '/opt/homebrew/opt/llvm' ]; then
 fi
 
 # EDITOR
-EDITOR=$(which vim)
-VIM_EXIST=$?
-if [ "${VIM_EXIST}" -eq 0 ]; then
-    export EDITOR
+if editor_path="$(command -v vim)"; then
+    export EDITOR="${editor_path}"
 fi
 
 # PAGER
 # man とかを見るときはいつも less を使う。
-PAGER=$(which less)
-LESS_EXIST=$?
-if [ "${LESS_EXIST}" -eq 0 ]; then
-    export PAGER
+if pager_path="$(command -v less)"; then
+    export PAGER="${pager_path}"
 fi
 
 # less
@@ -397,19 +389,17 @@ fi
 # -P -P prompt or --prompt=prompt  '-P ?f%f:(stdin).  ?lb%lb?L/%L..  [?eEOF:?pb%pb\%..]' の指定をしてた。
 export LESS='--mouse --RAW-CONTROL-CHARS --no-init --ignore-case --chop-long-lines --LONG-PROMPT --prompt=?f%f:(stdin).  ?lb%lb?L/%L..  [?eEOF:?pb%pb\%..]'
 
-SRC_HILITE_LESSPIPE_SH=$(which src-hilite-lesspipe.sh)
-SRC_HILITE_LESSPIPE_EXIST=$?
-if [ "${SRC_HILITE_LESSPIPE_EXIST}" -eq 0 ]; then
-    export LESSOPEN="| ${SRC_HILITE_LESSPIPE_SH} %s"
+if src_hilite_lesspipe_path="$(command -v src-hilite-lesspipe.sh)"; then
+    export LESSOPEN="| ${src_hilite_lesspipe_path} %s"
 fi
 
 # これを設定しないと日本語がでない less もあるので一応入れておく。
 export JLESSCHARSET='japanese-ujis'
 
 # MAN を bat でオシャレに見る。
-if which bat >/dev/null 2>&1; then
+if command -v bat >/dev/null 2>&1; then
     export MANPAGER="sh -c 'col -bx | bat -l man -p'"
-elif which batcat >/dev/null 2>&1; then
+elif command -v batcat >/dev/null 2>&1; then
     export MANPAGER="sh -c 'col -bx | batcat -l man -p'"
 fi
 
@@ -426,15 +416,18 @@ export CDK_DISABLE_CLI_TELEMETRY='true'
 # `export PATH=$(printenv PATH | tr ':' '\n' | grep -v binutils | tr '\n' ':' | sed -e 's/:$//')`
 # などして逃げる必要が出てきてしまう。
 # brew --prefix は遅いらしいので直に書く。
-if which brew >/dev/null 2>&1; then
-    if uname -m | grep 'x86_64' >/dev/null 2>&1; then
-        # export RUBY_CONFIGURE_OPTS="--with-openssl-dir=/usr/local/opt/openssl@1.1 --with-readline-dir=/usr/local"
-        export RUBY_CONFIGURE_OPTS="--with-openssl-dir=/usr/local/opt/openssl@3 --with-readline-dir=/usr/local"
-    elif uname -m | grep 'arm64' >/dev/null 2>&1; then
-        # export RUBY_CONFIGURE_OPTS="--with-openssl-dir=/opt/homebrew/opt/openssl@1.1 --with-readline-dir=/opt/homebrew"
-        export RUBY_CONFIGURE_OPTS="--with-openssl-dir=/opt/homebrew/opt/openssl@3 --with-readline-dir=/opt/homebrew"
-        export RUBY_CFLAGS='-DUSE_FFI_CLOSURE_ALLOC'
-    fi
+if command -v brew >/dev/null 2>&1; then
+    case "$(uname -m)" in
+        x86_64)
+            # export RUBY_CONFIGURE_OPTS="--with-openssl-dir=/usr/local/opt/openssl@1.1 --with-readline-dir=/usr/local"
+            export RUBY_CONFIGURE_OPTS="--with-openssl-dir=/usr/local/opt/openssl@3 --with-readline-dir=/usr/local"
+            ;;
+        arm64)
+            # export RUBY_CONFIGURE_OPTS="--with-openssl-dir=/opt/homebrew/opt/openssl@1.1 --with-readline-dir=/opt/homebrew"
+            export RUBY_CONFIGURE_OPTS="--with-openssl-dir=/opt/homebrew/opt/openssl@3 --with-readline-dir=/opt/homebrew"
+            export RUBY_CFLAGS='-DUSE_FFI_CLOSURE_ALLOC'
+            ;;
+    esac
 fi
 
 # Homebrew https://docs.brew.sh/Manpage#environment
@@ -447,11 +440,11 @@ export HOMEBREW_NO_INSTALL_UPGRADE='1'
 export HOMEBREW_VERIFY_ATTESTATIONS='1'
 
 # for Swift mint
-if which mint >/dev/null 2>&1; then
+if command -v mint >/dev/null 2>&1; then
     export MINT_PATH="${HOME}/.mint/lib"
     export MINT_LINK_PATH="${HOME}/.mint/bin"
-    mkdir -p "${MINT_PATH}"
-    mkdir -p "${MINT_LINK_PATH}"
+    [ -d "${MINT_PATH}" ] || mkdir -p "${MINT_PATH}"
+    [ -d "${MINT_LINK_PATH}" ] || mkdir -p "${MINT_LINK_PATH}"
 fi
 
 # Python
@@ -467,14 +460,16 @@ export UV_EXCLUDE_NEWER='7 days'
 
 # .NET & mono
 export DOTNET_CLI_TELEMETRY_OPTOUT='1'
-if which mono >/dev/null 2>&1; then
-    if uname -s | grep 'Darwin' >/dev/null 2>&1; then
-        if [ -d '/usr/local/Cellar/mono' ]; then
-            export MONO_GAC_PREFIX='/usr/local'
-        elif [ -d '/opt/homebrew/Cellar/mono' ]; then
-            export MONO_GAC_PREFIX='/opt/homebrew'
-        fi
-    fi
+if command -v mono >/dev/null 2>&1; then
+    case "${OSTYPE}" in
+        darwin*)
+            if [ -d '/usr/local/Cellar/mono' ]; then
+                export MONO_GAC_PREFIX='/usr/local'
+            elif [ -d '/opt/homebrew/Cellar/mono' ]; then
+                export MONO_GAC_PREFIX='/opt/homebrew'
+            fi
+            ;;
+    esac
 fi
 
 # Docker BuildKit
@@ -485,7 +480,7 @@ export COMPOSE_BAKE='true'
 
 # Histroy Files
 export HISTRY_DIRECTORY="${HOME}/.history.d"
-mkdir -p "${HISTRY_DIRECTORY}"
+[ -d "${HISTRY_DIRECTORY}" ] || mkdir -p "${HISTRY_DIRECTORY}"
 export NODE_REPL_HISTORY="${HISTRY_DIRECTORY}/node_history"
 export SQLITE_HISTORY="${HISTRY_DIRECTORY}/sqlite_history"
 export MYSQL_HISTFILE="${HISTRY_DIRECTORY}/mysql_history"
@@ -502,9 +497,13 @@ export IRB_HISTORY_PATH="${HISTRY_DIRECTORY}/irb_history" # irbrc と併用し�
 export CLOUDSDK_PYTHON_SITEPACKAGES=1
 
 # Linux IME
-if which fcitx5 >/dev/null 2>&1; then
+if command -v fcitx5 >/dev/null 2>&1; then
     export GTK_IM_MODULE=fcitx
     export QT_IM_MODULE=fcitx
     export XMODIFIERS=@im=fcitx
     export INPUT_METHOD=fcitx
 fi
+
+# p や l のような短い変数名は、対話中に使う変数と衝突しやすいので削除する
+unset m p l c entry rest known_paths NEW_PATH java_home editor_path pager_path src_hilite_lesspipe_path INCLUDES
+unset MANPATHS PATHS LDFLAGS_LIST INCLUDE_LIST PKG_CONFIG_PATHS LD_LIBRARY_PATHS

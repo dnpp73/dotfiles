@@ -2,16 +2,7 @@
 [ -z "${PS1}" ] && return
 
 # constants
-ZSHRC_PATH="${HOME}/.zshrc"
-C_DIR=$(
-    cd "$(dirname "${ZSHRC_PATH}")" || exit 1
-    pwd
-)
-ORG_DIR="${C_DIR}"
-[ -L "${ZSHRC_PATH}" ] && ORG_DIR=$(
-    cd "$(dirname "$(readlink "${ZSHRC_PATH}")")" || exit 1
-    pwd
-)
+ORG_DIR="${${(%):-%x}:A:h}"
 COLOR_GREEN_BOLD='\033[1;32m'
 COLOR_RED_BOLD='\033[1;31m'
 COLOR_OFF='\033[0m'
@@ -39,125 +30,7 @@ if which direnv >/dev/null 2>&1; then
     eval "$(direnv hook zsh)"
 fi
 
-# goenv
-if [ -n "${GOENV_ROOT}" ] && [ -d "${GOENV_ROOT}" ]; then
-    goenv_root="${GOENV_ROOT}"
-elif [ -s "${HOME}/.goenv" ]; then
-    goenv_root="${HOME}/.goenv"
-elif [ -s '/opt/homebrew/var/goenv' ]; then
-    goenv_root='/opt/homebrew/var/goenv'
-elif [ -s '/opt/homebrew/opt/goenv' ]; then
-    goenv_root='/opt/homebrew/opt/goenv'
-elif [ -s '/usr/local/var/goenv' ]; then
-    goenv_root='/usr/local/var/goenv'
-elif [ -s '/usr/local/opt/goenv' ]; then
-    goenv_root='/usr/local/opt/goenv'
-fi
-if [ -n "${goenv_root}" ]; then
-    if which goenv >/dev/null 2>&1; then
-        echo -n 'goenv '
-        export GOENV_ROOT="${goenv_root}"
-        eval "$(goenv init -)"
-    fi
-fi
-
-# nodenv
-if [ -n "${NODENV_ROOT}" ] && [ -d "${NODENV_ROOT}" ]; then
-    nodenv_root="${NODENV_ROOT}"
-elif [ -s "${HOME}/.nodenv" ]; then
-    nodenv_root="${HOME}/.nodenv"
-elif [ -s '/opt/homebrew/var/nodenv' ]; then
-    nodenv_root='/opt/homebrew/var/nodenv'
-elif [ -s '/opt/homebrew/opt/nodenv' ]; then
-    nodenv_root='/opt/homebrew/opt/nodenv'
-elif [ -s '/usr/local/var/nodenv' ]; then
-    nodenv_root='/usr/local/var/nodenv'
-elif [ -s '/usr/local/opt/nodenv' ]; then
-    nodenv_root='/usr/local/opt/nodenv'
-fi
-if [ -n "${nodenv_root}" ]; then
-    if which nodenv >/dev/null 2>&1; then
-        echo -n 'nodenv '
-        export NODENV_ROOT="${nodenv_root}"
-        eval "$(nodenv init -)"
-    fi
-fi
-
-# rbenv
-if [ -n "${RBENV_ROOT}" ] && [ -d "${RBENV_ROOT}" ]; then
-    rbenv_root="${RBENV_ROOT}"
-elif [ -s "${HOME}/.rbenv" ]; then
-    rbenv_root="${HOME}/.rbenv"
-elif [ -s '/opt/homebrew/var/rbenv' ]; then
-    rbenv_root='/opt/homebrew/var/rbenv'
-elif [ -s '/opt/homebrew/opt/rbenv' ]; then
-    rbenv_root='/opt/homebrew/opt/rbenv'
-elif [ -s '/usr/local/var/rbenv' ]; then
-    rbenv_root='/usr/local/var/rbenv'
-elif [ -s '/usr/local/opt/rbenv' ]; then
-    rbenv_root='/usr/local/opt/rbenv'
-fi
-if [ -n "${rbenv_root}" ]; then
-    if which rbenv >/dev/null 2>&1; then
-        echo -n 'rbenv '
-        export RBENV_ROOT="${rbenv_root}"
-        eval "$(rbenv init -)"
-    fi
-fi
-
-# pyenv
-if [ -n "${PYENV_ROOT}" ] && [ -d "${PYENV_ROOT}" ]; then
-    pyenv_root="${PYENV_ROOT}"
-elif [ -s "${HOME}/.pyenv" ]; then
-    pyenv_root="${HOME}/.pyenv"
-elif [ -s '/opt/homebrew/var/pyenv' ]; then
-    pyenv_root='/opt/homebrew/var/pyenv'
-elif [ -s '/opt/homebrew/opt/pyenv' ]; then
-    pyenv_root='/opt/homebrew/opt/pyenv'
-elif [ -s '/usr/local/var/pyenv' ]; then
-    pyenv_root='/usr/local/var/pyenv'
-elif [ -s '/usr/local/opt/pyenv' ]; then
-    pyenv_root='/usr/local/opt/pyenv'
-fi
-if [ -n "${pyenv_root}" ]; then
-    if which pyenv >/dev/null 2>&1; then
-        export PYENV_ROOT="${pyenv_root}"
-        echo -n 'pyenv '
-        # eval "$(pyenv init --path)" # pyenv init - に含まれる。 --path だと補完や shell function まではやらないらしい。
-        eval "$(pyenv init -)"
-        # echo -n 'virtualenv '
-        # eval "$(pyenv virtualenv-init -)"
-    fi
-fi
-
-# rust rustup
-if [ -n "${RUSTUP_HOME}" ] && [ -d "${RUSTUP_HOME}" ]; then
-    rustup_root="${RUSTUP_HOME}"
-elif [ -d "${HOME}/.rustup" ]; then
-    rustup_root="${HOME}/.rustup"
-fi
-if [ -n "${rustup_root}" ]; then
-    if which rustup >/dev/null 2>&1; then
-        echo -n 'rustup '
-        export RUSTUP_HOME="${rustup_root}"
-    fi
-fi
-
-# rust cargo
-if [ -n "${CARGO_HOME}" ] && [ -d "${CARGO_HOME}" ]; then
-    cargo_root="${CARGO_HOME}"
-elif [ -s "${HOME}/.cargo" ]; then
-    cargo_root="${HOME}/.cargo"
-fi
-if [ -n "${cargo_root}" ]; then
-    if which cargo >/dev/null 2>&1; then
-        echo -n 'cargo '
-        export CARGO_HOME="${cargo_root}"
-        if [ -f "${cargo_root}/env" ]; then
-            source "${cargo_root}/env"
-        fi
-    fi
-fi
+safe_source "${ORG_DIR}/common_sh_toolchains"
 
 # oh-my-zsh
 ZSH="${HOME}/.oh-my-zsh"
@@ -173,7 +46,7 @@ COMPLETION_WAITING_DOTS='false'
 # Uncomment following line if you want to disable marking untracked files under VCS as dirty. This makes repository status check for large repositories much, much faster.
 DISABLE_UNTRACKED_FILES_DIRTY="true"
 
-plugins=(emoji man)
+plugins=(man)
 if [ "${UNAME}" = 'Darwin' ]; then
     plugins+=(macos)
     if which xcodebuild >/dev/null 2>&1; then
@@ -296,8 +169,8 @@ setopt hist_fcntl_lock           # ヒストリファイルをロックする
 # https://qiita.com/sho-t/items/d44bfbc783db7ca278c0
 zshaddhistory() {
     emulate -L zsh
-    # ${1} に改行文字が複数含まれていたら return 1 する。改行で確定させるので 1 行だけ打てば普通は 2 になる。
-    if [ "$(echo "${1}" | wc -l)" -ne 2 ]; then
+    # ${1} に改行文字が複数含まれていたら return 1 する。
+    if [[ "${1%$'\n'}" == *$'\n'* ]]; then
         return 1
     fi
     if [[ ${1%%$'\n'} == ${~HISTORY_IGNORE} ]]; then
@@ -311,7 +184,7 @@ if [ -d '/opt/homebrew/share/zsh/site-functions' ]; then
     # fpath+=(/opt/homebrew/share/zsh/site-functions)
 fi
 if [ -d '/usr/local/share/zsh/site-functions' ]; then
-    fpath=('usr/local/share/zsh/site-functions' ${fpath})
+    fpath=('/usr/local/share/zsh/site-functions' ${fpath})
     # fpath+=(/usr/local/share/zsh/site-functions)
 fi
 if [ -d '/opt/homebrew/share/zsh-completions' ]; then
@@ -333,35 +206,21 @@ if [ -d "${HOME}/.docker/completions" ]; then
 fi
 # End of Docker CLI completions
 
-# oh-my-zsh の plugins の配列に入れるだけで補完まで動くのは aws だけだったので自前でなんとかするしかなった…。
 ZSH_COMPDUMP="${HOME}/.cache/zsh/zcompdump"
-mkdir -p "$(dirname "${ZSH_COMPDUMP}")"
-AWS_COMPLETER_PATH="$(which aws_completer)"
-AWS_COMPLETER_EXISTS=$?
-if [ "${AWS_COMPLETER_EXISTS}" -eq 0 ]; then
-    autoload bashcompinit
-    bashcompinit
-fi
-autoload -Uz compinit
-compinit -i -d "${ZSH_COMPDUMP}"
-if [ "${AWS_COMPLETER_EXISTS}" -eq 0 ]; then
-    complete -C "${AWS_COMPLETER_PATH}" aws
-fi
-unset AWS_COMPLETER_PATH
-unset AWS_COMPLETER_EXISTS
-
-# uv
-if which uv >/dev/null 2>&1; then
-    echo -n 'uv '
-    eval "$(uv generate-shell-completion zsh)"
-    if which uvx >/dev/null 2>&1; then
-        echo -n 'uvx '
-        eval "$(uvx --generate-shell-completion zsh)"
-    fi
-fi
+[ -d "${ZSH_COMPDUMP:h}" ] || mkdir -p "${ZSH_COMPDUMP:h}"
 
 echo -n 'oh-my-zsh '
 source "${ZSH}/oh-my-zsh.sh"
+
+# Homebrew でインストールした uv は補完ファイルも配置するので、すでに登録されていれば生成しない
+if (( $+commands[uv] )) && (( ! $+_comps[uv] )); then
+    echo -n 'uv '
+    eval "$(uv generate-shell-completion zsh)"
+fi
+if (( $+commands[uvx] )) && (( ! $+_comps[uvx] )); then
+    echo -n 'uvx '
+    eval "$(uvx --generate-shell-completion zsh)"
+fi
 
 # dart cli
 if [ -f "${HOME}/.dart-cli-completion/zsh-config.zsh" ]; then

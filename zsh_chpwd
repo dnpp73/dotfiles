@@ -1,3 +1,25 @@
+# macOS 標準の realpath は --relative-to に対応していないため、zsh だけで計算する
+function relative-path() {
+    emulate -L zsh
+    local -a base_parts target_parts relative_parts
+    base_parts=(${(s:/:)${1:A}})
+    target_parts=(${(s:/:)${2:A}})
+    local common=0
+    while (( common < $#base_parts && common < $#target_parts )) && [ "${base_parts[common + 1]}" = "${target_parts[common + 1]}" ]; do
+        (( common += 1 ))
+    done
+    local i
+    for (( i = common + 1; i <= $#base_parts; i++ )); do
+        relative_parts+=('..')
+    done
+    relative_parts+=("${(@)target_parts[common + 1, -1]}")
+    if (( $#relative_parts == 0 )); then
+        REPLY='.'
+    else
+        REPLY="${(j:/:)relative_parts}"
+    fi
+}
+
 function find-nearest-python-venv-exist-dir() {
     local dir="${PWD}"
     while [ -n "${dir}" ]; do
@@ -33,19 +55,22 @@ function automate-python-venv-activation() {
         if [ "${nearest_venv_exist_dir}" = "${venv_root}" ]; then
             return 0
         else
-            venv_relative_dirname="$(realpath --relative-to="${PWD}" "${VIRTUAL_ENV}")"
+            relative-path "${PWD}" "${VIRTUAL_ENV}"
+            venv_relative_dirname="${REPLY}"
             echo -e "${fg_bold}${fg_magenta}[deactivate]${reset_color}${fg_gray} ${venv_relative_dirname}${reset_color}"
 
             deactivate >/dev/null 2>&1
             if [ "${nearest_venv_exist_dir_exit_code}" -eq 0 ]; then
-                venv_relative_dirname="$(realpath --relative-to="${PWD}" "${nearest_venv_exist_dir}")/.venv"
+                relative-path "${PWD}" "${nearest_venv_exist_dir}"
+                venv_relative_dirname="${REPLY}/.venv"
                 echo -e "${fg_bold}${fg_cyan}[ activate ]${reset_color}${fg_gray} ${venv_relative_dirname}${reset_color}"
 
                 source "${nearest_venv_exist_dir}/.venv/bin/activate" >/dev/null 2>&1
             fi
         fi
     elif [ "${nearest_venv_exist_dir_exit_code}" -eq 0 ]; then
-        venv_relative_dirname="$(realpath --relative-to="${PWD}" "${nearest_venv_exist_dir}")/.venv"
+        relative-path "${PWD}" "${nearest_venv_exist_dir}"
+        venv_relative_dirname="${REPLY}/.venv"
         echo -e "${fg_bold}${fg_cyan}[ activate ]${reset_color}${fg_gray} ${venv_relative_dirname}${reset_color}"
 
         source "${nearest_venv_exist_dir}/.venv/bin/activate" >/dev/null 2>&1

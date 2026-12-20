@@ -1,156 +1,329 @@
 # %{ ... %} で挟むと、その中の色設定はプロンプトの長さ計算に含まれない。
-function color256 {
-    echo -n "\e[38;5;${1}m"
-}
+# $(...) で受け取るとプロンプトを表示するたびにサブシェルが起動するため、関数の戻り値は REPLY に入れる。
 
-function colorize {
+function __omz_custom_theme_colorize {
     local color_name="${1}"
     local text="${2}"
-    if [ ${color_name} = 'gray' ]; then
-        echo -n "%{$(color256 250)%}${text}%{${reset_color}%}"
+    if [ "${color_name}" = 'gray' ]; then
+        REPLY="%{"$'\e'"[38;5;250m%}${text}%{${reset_color}%}"
     else
-        echo -n "%{${fg[${color_name}]}%}${text}%{${reset_color}%}"
+        REPLY="%{${fg[${color_name}]}%}${text}%{${reset_color}%}"
     fi
 }
 
-function bold-colorize {
-    local color_name="${1}"
-    local text="${2}"
-    echo -n "%{${terminfo[bold]}%}$(colorize ${color_name} ${text})"
+function __omz_custom_theme_bold_colorize {
+    __omz_custom_theme_colorize "${1}" "${2}"
+    REPLY="%{${terminfo[bold]}%}${REPLY}"
 }
 
-function box_name {
-    if [ -f ~/.box-name ]; then
-        cat ~/.box-name
+function __omz_custom_theme_visible_length {
+    emulate -L zsh
+    setopt extended_glob
+    # ダブルクォートの中では $'\e' が解釈されず、'%{%}' はシングルクォートまで文字として扱われるため、変数に入れてからパターンに使う
+    local escape=$'\e'
+    local empty_braces='%{%}'
+    local text="${1//${escape}\[[0-9;]#[a-zA-Z]/}"
+    text="${text//${empty_braces}/}"
+    REPLY="${#text}"
+}
+
+# macOS 標準の realpath は --relative-to に対応しておらず、プロンプトを表示するたびに外部コマンドを起動したくないため、zsh だけで計算する
+function __omz_custom_theme_relative_path {
+    emulate -L zsh
+    local -a base_parts target_parts relative_parts
+    base_parts=(${(s:/:)${1:A}})
+    target_parts=(${(s:/:)${2:A}})
+    local common=0
+    while (( common < $#base_parts && common < $#target_parts )) && [ "${base_parts[common + 1]}" = "${target_parts[common + 1]}" ]; do
+        (( common += 1 ))
+    done
+    local i
+    for (( i = common + 1; i <= $#base_parts; i++ )); do
+        relative_parts+=('..')
+    done
+    relative_parts+=("${(@)target_parts[common + 1, -1]}")
+    if (( $#relative_parts == 0 )); then
+        REPLY='.'
     else
-        local name="$(hostname)"
-        echo -n "${name%.local}"
+        REPLY="${(j:/:)relative_parts}"
     fi
 }
 
-function prev_command_exit_flag {
-    # 三項演算子のようなやつ。
-    echo -n '%(?.'
-    colorize 'green' '✔'
-    echo -n '.'
-    colorize 'red' '✘'
-    echo -n ')%'
-}
+# <tool> version は 1 回で 100 ms 近くかかるため、各ツールの libexec と同じ手順でバージョンファイルを直接読む
 
-function prompt_char {
-    if [ "${UID}" -eq 0 ]; then
-        bold-colorize 'red' '#'
-    else
-        bold-colorize 'magenta' '$'
-    fi
-}
-
-function machine_name {
-    if [ "$(uname)" = 'Darwin' ]; then
-        local machine_color='yellow'
-    elif [ "$(uname)" = 'Linux' ]; then
-        local machine_color='green'
-    fi
-
-    bold-colorize ${machine_color} '%n'
-    colorize      ${machine_color} '@'
-    bold-colorize ${machine_color} "$(box_name)"
-}
-
-function __omz_custom_theme_anyenv_version {
-    if which "${1}" >/dev/null 2>&1; then
-        local result="$("${1}" version 2>/dev/null)"
-        local version="$(echo "${result}" | cut -d ' ' -f1)"
-        colorize 'gray' "${2}:"
-        if [ "${version}" != 'system' ]; then
-            if echo "${result}" | grep "$("${1}" root)" > /dev/null 2>&1; then
-                colorize blue 'g'
-                colorize gray ':'
-            else
-                colorize blue 'l'
-                colorize gray ':'
-            fi
-            colorize 'cyan' "${version}"
-        else
-            colorize 'cyan' 'sys'
+function __omz_custom_theme_find_version_file {
+    local file_name="${1}"
+    local empty_rule="${2}"
+    local directory="${PWD%/}"
+    while true; do
+        local candidate="${directory}/${file_name}"
+        if [ "${empty_rule}" = 'allow-empty' ] && [ -f "${candidate}" ]; then
+            REPLY="${candidate}"
+            return 0
         fi
-        echo -n ' '
-    fi
+        if [ "${empty_rule}" = 'require-content' ] && [ -s "${candidate}" ]; then
+            REPLY="${candidate}"
+            return 0
+        fi
+        if [ -z "${directory}" ]; then
+            break
+        fi
+        directory="${directory%/*}"
+    done
+    REPLY=''
+    return 1
 }
 
-function __omz_custom_theme_rb_py_nod_go_env_info {
-    local info=''
-    info="${info}$(__omz_custom_theme_anyenv_version rbenv rb)"
-    info="${info}$(__omz_custom_theme_anyenv_version pyenv py)"
-    info="${info}$(__omz_custom_theme_anyenv_version nodenv node)"
-    info="${info}$(__omz_custom_theme_anyenv_version goenv go)"
-    # info から ' ' の後ろ 1 文字を削除する。
-    info="${info% }"
-    if [ "${info}" != '' ]; then
-        colorize 'gray' '['
-        echo -n "${info}"
-        colorize 'gray' ']'
-    fi
+function __omz_custom_theme_read_first_word {
+    local version rest
+    IFS=$' \t\n\r' read -r -d '' version rest < "${1}"
+    REPLY="${version}"
+    [ -n "${REPLY}" ]
 }
 
-function __omz_custom_theme_venv_info {
-    # VIRTUAL_ENV 環境変数があれば、その中身を表示する。
-    if [ -n "${VIRTUAL_ENV}" ]; then
-        local venv_dir="${VIRTUAL_ENV}"
-        local venv_dirname="$(dirname "${venv_dir}")"
-        local venv_relative_dirname="$(realpath --relative-to="${PWD}" "${venv_dirname}")"
-        colorize 'gray' '[venv:'
-        colorize 'cyan' "${venv_relative_dirname}"
-        colorize 'gray' ']'
-    fi
+function __omz_custom_theme_read_pyenv_version_file {
+    local version rest
+    while IFS=$' \t\r' read -r version rest || [ -n "${version}" ]; do
+        if [ -z "${version}" ] || [[ "${version}" == \#* ]]; then
+            continue
+        fi
+        REPLY="${version}"
+        return 0
+    done < "${1}"
+    REPLY=''
+    return 1
 }
 
-function __omz_custom_theme_ros_info {
-    if [ -n "${ROS_DISTRO}" ]; then
-        colorize 'gray' '[ROS:'
-        colorize 'cyan' "${ROS_DISTRO}"
-        colorize 'gray' ']'
-    fi
+function __omz_custom_theme_latest_pyenv_version {
+    emulate -L zsh
+    setopt extended_glob
+    local -a candidates
+    candidates=("${1}/versions/${2}"[-.]*(N-/nOn:t))
+    candidates=(${candidates:#*-(dev|src|latest)})
+    candidates=(${candidates:#(*-|*[0-9])(alpha|beta|a|b|rc)[0-9]#(t|)})
+    candidates=(${candidates:#*[0-9]t})
+    REPLY="${candidates[1]}"
+    [ -n "${REPLY}" ]
 }
 
-function __omz_custom_theme_tmux_info {
+# インストールされていないバージョンでは <tool> version が何も出力せず、これまで空欄で表示していたため、空文字列を返す
+
+function __omz_custom_theme_pyenv_version {
+    local root="${PYENV_ROOT:-${HOME}/.pyenv}"
+    local name='' origin
+    if [ -n "${PYENV_VERSION}" ]; then
+        name="${PYENV_VERSION%%:*}"
+        origin='PYENV_VERSION environment variable'
+    else
+        if __omz_custom_theme_find_version_file '.python-version' 'allow-empty'; then
+            origin="${REPLY}"
+        else
+            origin="${root}/version"
+        fi
+        if [ -s "${origin}" ] && __omz_custom_theme_read_pyenv_version_file "${origin}"; then
+            name="${REPLY}"
+        fi
+    fi
+    if [ -z "${name}" ] || [ "${name}" = 'system' ]; then
+        reply=('system' "${origin}" "${root}")
+        return
+    fi
+    local normalized="${name#python-}"
+    if [ -d "${root}/versions/${normalized}" ]; then
+        name="${normalized}"
+    elif [ "${normalized}" != "${name}" ] && [ -d "${root}/versions/${name}" ]; then
+        :
+    elif __omz_custom_theme_latest_pyenv_version "${root}" "${normalized}"; then
+        name="${REPLY}"
+    elif [ "${normalized}" != "${name}" ] && __omz_custom_theme_latest_pyenv_version "${root}" "${name}"; then
+        name="${REPLY}"
+    else
+        name=''
+    fi
+    reply=("${name}" "${origin}" "${root}")
+}
+
+function __omz_custom_theme_rbenv_version {
+    local root="${RBENV_ROOT:-${HOME}/.rbenv}"
+    local name='' origin
+    if [ -n "${RBENV_VERSION}" ]; then
+        name="${RBENV_VERSION}"
+        origin='RBENV_VERSION environment variable'
+    else
+        if __omz_custom_theme_find_version_file '.ruby-version' 'require-content'; then
+            origin="${REPLY}"
+        else
+            origin="${root}/version"
+        fi
+        if [ -s "${origin}" ] && __omz_custom_theme_read_first_word "${origin}"; then
+            if [ "${REPLY}" != '..' ] && [[ "${REPLY}" != */* ]]; then
+                name="${REPLY}"
+            fi
+        fi
+    fi
+    if [ -z "${name}" ] || [ "${name}" = 'system' ]; then
+        reply=('system' "${origin}" "${root}")
+        return
+    fi
+    if [ -d "${root}/versions/${name}" ]; then
+        :
+    elif [ -d "${root}/versions/${name#ruby-}" ]; then
+        name="${name#ruby-}"
+    else
+        name=''
+    fi
+    reply=("${name}" "${origin}" "${root}")
+}
+
+function __omz_custom_theme_nodenv_version {
+    local root="${NODENV_ROOT:-${HOME}/.nodenv}"
+    local name='' origin
+    if [ -n "${NODENV_VERSION}" ]; then
+        name="${NODENV_VERSION}"
+        origin='NODENV_VERSION environment variable'
+    else
+        if __omz_custom_theme_find_version_file '.node-version' 'require-content'; then
+            origin="${REPLY}"
+        else
+            origin="${root}/version"
+        fi
+        if [ -s "${origin}" ] && __omz_custom_theme_read_first_word "${origin}"; then
+            if [[ "${REPLY}" != *..* ]]; then
+                name="${REPLY}"
+            fi
+        fi
+    fi
+    if [ -z "${name}" ] || [ "${name}" = 'system' ]; then
+        reply=('system' "${origin}" "${root}")
+        return
+    fi
+    if [ -d "${root}/versions/${name}" ]; then
+        :
+    elif [ -d "${root}/versions/${name/v/}" ]; then
+        name="${name/v/}"
+    elif [ -d "${root}/versions/${name#node-}" ]; then
+        name="${name#node-}"
+    elif [ -d "${root}/versions/${name#node-v}" ]; then
+        name="${name#node-v}"
+    else
+        name=''
+    fi
+    reply=("${name}" "${origin}" "${root}")
+}
+
+# goenv はバージョンの判定方法を確認していないため、従来どおり goenv version の出力を使う
+function __omz_custom_theme_goenv_version {
+    local result
+    result="$(goenv version 2>/dev/null)"
+    reply=("${result%% *}" "${result}" "$(goenv root)")
+}
+
+function __omz_custom_theme_runtime_version_label {
+    local label="${1}"
+    local name="${2}"
+    local origin="${3}"
+    local root="${4}"
+    local text
+    __omz_custom_theme_colorize 'gray' "${label}:"
+    text="${REPLY}"
+    if [ "${name}" != 'system' ]; then
+        local marker='l'
+        if [ -n "${name}" ] && [[ "${origin}" == *"${root}"* ]]; then
+            marker='g'
+        fi
+        __omz_custom_theme_colorize 'blue' "${marker}"
+        text+="${REPLY}"
+        __omz_custom_theme_colorize 'gray' ':'
+        text+="${REPLY}"
+        __omz_custom_theme_colorize 'cyan' "${name}"
+        text+="${REPLY}"
+    else
+        __omz_custom_theme_colorize 'cyan' 'sys'
+        text+="${REPLY}"
+    fi
+    REPLY="${text} "
+}
+
+function __omz_custom_theme_update_segments {
+    __omz_custom_theme_tmux_segment=''
     if [ -n "${TMUX}" ]; then
-        colorize 'gray' '|'
-        bold-colorize 'blue' 'tmux'
+        __omz_custom_theme_colorize 'gray' '|'
+        __omz_custom_theme_tmux_segment="${REPLY}"
+        __omz_custom_theme_bold_colorize 'blue' 'tmux'
+        __omz_custom_theme_tmux_segment+="${REPLY}"
     fi
-}
 
-function __omz_custom_theme_remove_ansi_escape {
-    sed 's/\x1B\[[0-9;]*[a-zA-Z]//g'
-}
+    __omz_custom_theme_venv_segment=''
+    if [ -n "${VIRTUAL_ENV}" ]; then
+        __omz_custom_theme_relative_path "${PWD}" "${VIRTUAL_ENV:h}"
+        local venv_relative_dirname="${REPLY}"
+        __omz_custom_theme_colorize 'gray' '[venv:'
+        __omz_custom_theme_venv_segment="${REPLY}"
+        __omz_custom_theme_colorize 'cyan' "${venv_relative_dirname}"
+        __omz_custom_theme_venv_segment+="${REPLY}"
+        __omz_custom_theme_colorize 'gray' ']'
+        __omz_custom_theme_venv_segment+="${REPLY}"
+    fi
 
-function __omz_custom_theme_remove_zsh_escape {
-    sed 's/%{%}//g'
+    local versions=''
+    local tool label
+    for tool label in rbenv rb pyenv py nodenv node goenv go; do
+        if (( ! $+commands[${tool}] && ! $+functions[${tool}] )); then
+            continue
+        fi
+        __omz_custom_theme_${tool}_version
+        __omz_custom_theme_runtime_version_label "${label}" "${reply[1]}" "${reply[2]}" "${reply[3]}"
+        versions+="${REPLY}"
+    done
+    versions="${versions% }"
+    __omz_custom_theme_runtime_versions_segment=''
+    if [ -n "${versions}" ]; then
+        __omz_custom_theme_colorize 'gray' '['
+        __omz_custom_theme_runtime_versions_segment="${REPLY}${versions}"
+        __omz_custom_theme_colorize 'gray' ']'
+        __omz_custom_theme_runtime_versions_segment+="${REPLY}"
+    fi
+
+    __omz_custom_theme_ros_segment=''
+    if [ -n "${ROS_DISTRO}" ]; then
+        __omz_custom_theme_colorize 'gray' '[ROS:'
+        __omz_custom_theme_ros_segment="${REPLY}"
+        __omz_custom_theme_colorize 'cyan' "${ROS_DISTRO}"
+        __omz_custom_theme_ros_segment+="${REPLY}"
+        __omz_custom_theme_colorize 'gray' ']'
+        __omz_custom_theme_ros_segment+="${REPLY}"
+    fi
+
+    # ディレクトリの省略表示は、非同期で取得した git の情報が更新されるたびに計算し直すため、変化しない部分の文字数はここで計算しておく
+    __omz_custom_theme_visible_length "${__omz_custom_theme_tmux_segment}"
+    __omz_custom_theme_tmux_segment_length="${REPLY}"
+    __omz_custom_theme_visible_length "${__omz_custom_theme_venv_segment}"
+    __omz_custom_theme_venv_segment_length="${REPLY}"
+    __omz_custom_theme_visible_length "${__omz_custom_theme_runtime_versions_segment}"
+    __omz_custom_theme_runtime_versions_segment_length="${REPLY}"
 }
 
 # Directory info.
 # 60 文字くらいで区切って [...] を間に入れて省略して表示する。最後のディレクトリ名は省略しない。
 function __omz_custom_theme_shortened_pwd {
-    local cols="$(tput cols)"
-    local git_prompt_info_length="$(git_prompt_info | __omz_custom_theme_remove_ansi_escape | __omz_custom_theme_remove_zsh_escape | wc -m)"
-    local venv_info_length="$(__omz_custom_theme_venv_info | __omz_custom_theme_remove_ansi_escape | __omz_custom_theme_remove_zsh_escape | wc -m)"
-    local rb_py_nod_go_env_info_length="$(__omz_custom_theme_rb_py_nod_go_env_info | __omz_custom_theme_remove_ansi_escape | __omz_custom_theme_remove_zsh_escape | wc -m)"
-    local tmux_info_length="$(__omz_custom_theme_tmux_info | __omz_custom_theme_remove_ansi_escape | __omz_custom_theme_remove_zsh_escape | wc -m)"
+    __omz_custom_theme_visible_length "$(git_prompt_info)"
+    local git_prompt_info_length="${REPLY}"
 
     # ターミナルに表示する都合で、この文字数を超えたら省略する。
     # 'user@host|tmux [ここ] [git:master(✔)][venv:.][rbenv:g:3.2.2 pyenv:l:3.12.5]' みたいになって、 user@host と余裕を見て 25 文字くらい引いておく。
-    local num_limit=$((cols - git_prompt_info_length - venv_info_length - rb_py_nod_go_env_info_length - tmux_info_length - 25))
+    local num_limit=$((COLUMNS - git_prompt_info_length - __omz_custom_theme_venv_segment_length - __omz_custom_theme_runtime_versions_segment_length - __omz_custom_theme_tmux_segment_length - 25))
 
     local num_truncation_str_length=5 # '[...]' の文字数
 
     local current_dir="${PWD/#${HOME}/~}"
     local current_dir_length=${#current_dir}
     if [ "${current_dir_length}" -le "$((num_limit + num_truncation_str_length))" ]; then
-        bold-colorize 'white' "${current_dir}"
+        __omz_custom_theme_bold_colorize 'white' "${current_dir}"
+        print -rn -- "${REPLY}"
         return
     fi
 
-    local current_dir_basename="$(basename "${current_dir}")"
+    local current_dir_basename="${current_dir:t}"
     local basename_length=${#current_dir_basename}
 
     # '/'.length (1) + basename_length
@@ -158,32 +331,87 @@ function __omz_custom_theme_shortened_pwd {
 
     # 凄い長いディレクトリ名にいるときは num_minimum_suffix が num_limit より大きくなるが、そういう場合は省略しない
     if [ "${num_minimum_suffix}" -gt "${num_limit}" ]; then
-        colorize 'gray' '[...]'
-        bold-colorize 'white' "/${current_dir_basename}"
+        __omz_custom_theme_colorize 'gray' '[...]'
+        local shortened="${REPLY}"
+        __omz_custom_theme_bold_colorize 'white' "/${current_dir_basename}"
+        print -rn -- "${shortened}${REPLY}"
         return
     fi
 
     # (num_limit - num_minimum_suffix) / 2 # 切り捨てられるので注意
     local num_prefix=$(((num_limit - num_minimum_suffix) / 2))
     local num_suffix=$((num_limit - num_prefix))
-    bold-colorize 'white' "${current_dir[1,$num_prefix]}"
-    colorize 'gray' '[...]'
-    bold-colorize 'white' "${current_dir[-$num_suffix,-1]}"
+    __omz_custom_theme_bold_colorize 'white' "${current_dir[1,$num_prefix]}"
+    local shortened="${REPLY}"
+    __omz_custom_theme_colorize 'gray' '[...]'
+    shortened+="${REPLY}"
+    __omz_custom_theme_bold_colorize 'white' "${current_dir[-$num_suffix,-1]}"
+    print -rn -- "${shortened}${REPLY}"
 }
 
-# Git info.
-ZSH_THEME_GIT_PROMPT_PREFIX="$(colorize 'gray' '[git:')%{${fg[magenta]}%}"
-ZSH_THEME_GIT_PROMPT_SUFFIX="$(colorize 'gray' ']')"
-ZSH_THEME_GIT_PROMPT_DIRTY="$(colorize 'gray' '(')$(colorize 'red' '✘')$(colorize 'gray' ')')"
-ZSH_THEME_GIT_PROMPT_CLEAN="$(colorize 'gray' '(')$(colorize 'green' '✔')$(colorize 'gray' ')')"
+autoload -Uz add-zsh-hook
+add-zsh-hook precmd __omz_custom_theme_update_segments
 
-# Prompt format
-PROMPT="\
-$(machine_name)\$(__omz_custom_theme_tmux_info) \$(__omz_custom_theme_shortened_pwd) \$(git_prompt_info)\$(__omz_custom_theme_venv_info)\$(__omz_custom_theme_rb_py_nod_go_env_info)\$(__omz_custom_theme_ros_info)
-%h $(prev_command_exit_flag)  $(prompt_char) \
-"
+() {
+    local machine_color
+    case "${OSTYPE}" in
+        darwin*)
+            machine_color='yellow'
+            ;;
+        linux*)
+            machine_color='green'
+            ;;
+        *)
+            machine_color='magenta'
+            ;;
+    esac
 
-unfunction box_name
-unfunction prev_command_exit_flag
-unfunction prompt_char
-unfunction machine_name
+    local box_name
+    if [ -f ~/.box-name ]; then
+        box_name="$(<~/.box-name)"
+    else
+        box_name="${HOST%.local}"
+    fi
+
+    local machine
+    __omz_custom_theme_bold_colorize "${machine_color}" '%n'
+    machine="${REPLY}"
+    __omz_custom_theme_colorize "${machine_color}" '@'
+    machine+="${REPLY}"
+    __omz_custom_theme_bold_colorize "${machine_color}" "${box_name}"
+    machine+="${REPLY}"
+
+    # 三項演算子のようなやつ。
+    local exit_flag='%(?.'
+    __omz_custom_theme_colorize 'green' '✔'
+    exit_flag+="${REPLY}."
+    __omz_custom_theme_colorize 'red' '✘'
+    exit_flag+="${REPLY})"
+
+    local prompt_char
+    if [ "${UID}" -eq 0 ]; then
+        __omz_custom_theme_bold_colorize 'red' '#'
+    else
+        __omz_custom_theme_bold_colorize 'magenta' '$'
+    fi
+    prompt_char="${REPLY}"
+
+    # Git info.
+    local open_paren close_paren
+    __omz_custom_theme_colorize 'gray' '('
+    open_paren="${REPLY}"
+    __omz_custom_theme_colorize 'gray' ')'
+    close_paren="${REPLY}"
+    __omz_custom_theme_colorize 'gray' '[git:'
+    ZSH_THEME_GIT_PROMPT_PREFIX="${REPLY}%{${fg[magenta]}%}"
+    __omz_custom_theme_colorize 'gray' ']'
+    ZSH_THEME_GIT_PROMPT_SUFFIX="${REPLY}"
+    __omz_custom_theme_colorize 'red' '✘'
+    ZSH_THEME_GIT_PROMPT_DIRTY="${open_paren}${REPLY}${close_paren}"
+    __omz_custom_theme_colorize 'green' '✔'
+    ZSH_THEME_GIT_PROMPT_CLEAN="${open_paren}${REPLY}${close_paren}"
+
+    # Prompt format
+    # oh-my-zsh は PROMPT に $(git_prompt_info) という文字列が含まれるときだけ git の情報を非同期で取得するため、この書き方を変えない
+    PROMPT="${machine}"'${__omz_custom_theme_tmux_segment} $(__omz_custom_theme_shortened_pwd) $(git_prompt_info)${__omz_custom_theme_venv_segment}${__omz_custom_theme_runtime_versions_segment}${__omz_custom_theme_ros_segment}'$'\n'"%h ${exit_flag}  ${prompt_char} "
+}

@@ -13,7 +13,7 @@ alias_color='--color=always'
 # lsd は LSDeluxe だけど一応入ってたら使うくらいのやつ
 ls_command=''
 time_style='long-iso' # default, iso, long-iso, full-iso, relative, +<FORMAT> (E.g., +%Y-%m-%d %H:%M => 2023-09-30 13:00
-if which eza >/dev/null 2>&1; then
+if command -v eza >/dev/null 2>&1; then
     ls_command="eza --classify --group --time-style=${time_style} ${alias_color} --color-scale=all --color-scale-mode=gradient"
     tree_command="eza --tree --header --long --classify --group --time-style=${time_style} ${alias_color} --color-scale=all --color-scale-mode=gradient"
     alias ls="${ls_command}"
@@ -23,7 +23,7 @@ if which eza >/dev/null 2>&1; then
 
     alias tree="${tree_command}"
     alias tree-all="${tree_command} --all"
-elif which exa >/dev/null 2>&1; then
+elif command -v exa >/dev/null 2>&1; then
     ls_command="exa --classify --group --time-style=${time_style} ${alias_color}"
     tree_command="exa --tree --header --long --classify --group --time-style=${time_style} ${alias_color}"
     alias ls="${ls_command}"
@@ -33,7 +33,7 @@ elif which exa >/dev/null 2>&1; then
 
     alias tree="${tree_command}"
     alias tree-all="${tree_command} --all"
-elif which lsd >/dev/null 2>&1; then
+elif command -v lsd >/dev/null 2>&1; then
     ls_command="lsd --icon=never -hF ${alias_color}"
     alias ls="${ls_command}"
     alias l="${ls_command} -al"
@@ -74,18 +74,18 @@ alias G="grep ${alias_color} -n"
 #alias e10='e -A10 -B10'
 
 # diff
-if which colordiff >/dev/null 2>&1; then
+if command -v colordiff >/dev/null 2>&1; then
     alias diff='colordiff'
 fi
 
 # ccat
-if which ccat >/dev/null 2>&1; then
+if command -v ccat >/dev/null 2>&1; then
     alias ccat='ccat -G Keyword="*glay*" -G Decimal="glay" -G Plaintext="glay"'
     #alias cat='ccat'
 fi
 
 # batcat to bat
-if which batcat >/dev/null 2>&1; then
+if command -v batcat >/dev/null 2>&1; then
     alias bat='batcat'
     alias cat='batcat'
 fi
@@ -105,7 +105,7 @@ if which bat >/dev/null 2>&1; then
 fi
 
 # git typo
-if which git >/dev/null 2>&1; then
+if command -v git >/dev/null 2>&1; then
     alias gti='git'
     alias gut='git'
     alias got='git'

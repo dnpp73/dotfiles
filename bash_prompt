@@ -22,13 +22,17 @@ function __prompt_command() {
 
     PS1=""
 
-    if [ "$(uname)" = 'Darwin' ]; then
-        PS1+="${COLOR_YELLOW_BOLD}\u${COLOR_YELLOW}@${COLOR_YELLOW_BOLD}\h"
-    elif [ "$(uname)" = 'Linux' ]; then
-        PS1+="${COLOR_GREEN_BOLD}\u${COLOR_GREEN}@${COLOR_GREEN_BOLD}\h"
-    else
-        PS1+="${COLOR_MAGENTA_BOLD}\u${COLOR_MAGENTA}@${COLOR_MAGENTA_BOLD}\h"
-    fi
+    case "${OSTYPE}" in
+        darwin*)
+            PS1+="${COLOR_YELLOW_BOLD}\u${COLOR_YELLOW}@${COLOR_YELLOW_BOLD}\h"
+            ;;
+        linux*)
+            PS1+="${COLOR_GREEN_BOLD}\u${COLOR_GREEN}@${COLOR_GREEN_BOLD}\h"
+            ;;
+        *)
+            PS1+="${COLOR_MAGENTA_BOLD}\u${COLOR_MAGENTA}@${COLOR_MAGENTA_BOLD}\h"
+            ;;
+    esac
 
     PS1+=" ${COLOR_WHITE_BOLD}\w ${COLOR_CYAN}\d  \t ${COLOR_WHITE}\s \V ${COLOR_OFF}\n"
 

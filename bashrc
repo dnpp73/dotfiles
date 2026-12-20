@@ -31,130 +31,12 @@ echo -n '...loading '
 safe_source "${ORG_DIR}/common_shrc" 'shrc'
 
 # direnv
-if which direnv >/dev/null 2>&1; then
+if command -v direnv >/dev/null 2>&1; then
     echo -n 'direnv '
     eval "$(direnv hook bash)"
 fi
 
-# goenv
-if [ -n "${GOENV_ROOT}" ] && [ -d "${GOENV_ROOT}" ]; then
-    goenv_root="${GOENV_ROOT}"
-elif [ -s "${HOME}/.goenv" ]; then
-    goenv_root="${HOME}/.goenv"
-elif [ -s '/opt/homebrew/var/goenv' ]; then
-    goenv_root='/opt/homebrew/var/goenv'
-elif [ -s '/opt/homebrew/opt/goenv' ]; then
-    goenv_root='/opt/homebrew/opt/goenv'
-elif [ -s '/usr/local/var/goenv' ]; then
-    goenv_root='/usr/local/var/goenv'
-elif [ -s '/usr/local/opt/goenv' ]; then
-    goenv_root='/usr/local/opt/goenv'
-fi
-if [ -n "${goenv_root}" ]; then
-    if which goenv >/dev/null 2>&1; then
-        echo -n 'goenv '
-        export GOENV_ROOT="${goenv_root}"
-        eval "$(goenv init -)"
-    fi
-fi
-
-# nodenv
-if [ -n "${NODENV_ROOT}" ] && [ -d "${NODENV_ROOT}" ]; then
-    nodenv_root="${NODENV_ROOT}"
-elif [ -s "${HOME}/.nodenv" ]; then
-    nodenv_root="${HOME}/.nodenv"
-elif [ -s '/opt/homebrew/var/nodenv' ]; then
-    nodenv_root='/opt/homebrew/var/nodenv'
-elif [ -s '/opt/homebrew/opt/nodenv' ]; then
-    nodenv_root='/opt/homebrew/opt/nodenv'
-elif [ -s '/usr/local/var/nodenv' ]; then
-    nodenv_root='/usr/local/var/nodenv'
-elif [ -s '/usr/local/opt/nodenv' ]; then
-    nodenv_root='/usr/local/opt/nodenv'
-fi
-if [ -n "${nodenv_root}" ]; then
-    if which nodenv >/dev/null 2>&1; then
-        echo -n 'nodenv '
-        export NODENV_ROOT="${nodenv_root}"
-        eval "$(nodenv init -)"
-    fi
-fi
-
-# rbenv
-if [ -n "${RBENV_ROOT}" ] && [ -d "${RBENV_ROOT}" ]; then
-    rbenv_root="${RBENV_ROOT}"
-elif [ -s "${HOME}/.rbenv" ]; then
-    rbenv_root="${HOME}/.rbenv"
-elif [ -s '/opt/homebrew/var/rbenv' ]; then
-    rbenv_root='/opt/homebrew/var/rbenv'
-elif [ -s '/opt/homebrew/opt/rbenv' ]; then
-    rbenv_root='/opt/homebrew/opt/rbenv'
-elif [ -s '/usr/local/var/rbenv' ]; then
-    rbenv_root='/usr/local/var/rbenv'
-elif [ -s '/usr/local/opt/rbenv' ]; then
-    rbenv_root='/usr/local/opt/rbenv'
-fi
-if [ -n "${rbenv_root}" ]; then
-    if which rbenv >/dev/null 2>&1; then
-        echo -n 'rbenv '
-        export RBENV_ROOT="${rbenv_root}"
-        eval "$(rbenv init -)"
-    fi
-fi
-
-# pyenv
-if [ -n "${PYENV_ROOT}" ] && [ -d "${PYENV_ROOT}" ]; then
-    pyenv_root="${PYENV_ROOT}"
-elif [ -s "${HOME}/.pyenv" ]; then
-    pyenv_root="${HOME}/.pyenv"
-elif [ -s '/opt/homebrew/var/pyenv' ]; then
-    pyenv_root='/opt/homebrew/var/pyenv'
-elif [ -s '/opt/homebrew/opt/pyenv' ]; then
-    pyenv_root='/opt/homebrew/opt/pyenv'
-elif [ -s '/usr/local/var/pyenv' ]; then
-    pyenv_root='/usr/local/var/pyenv'
-elif [ -s '/usr/local/opt/pyenv' ]; then
-    pyenv_root='/usr/local/opt/pyenv'
-fi
-if [ -n "${pyenv_root}" ]; then
-    if which pyenv >/dev/null 2>&1; then
-        export PYENV_ROOT="${pyenv_root}"
-        echo -n 'pyenv '
-        # eval "$(pyenv init --path)" # pyenv init - に含まれる。 --path だと補完や shell function まではやらないらしい。
-        eval "$(pyenv init -)"
-        # echo -n 'virtualenv '
-        # eval "$(pyenv virtualenv-init -)"
-    fi
-fi
-
-# rust rustup
-if [ -n "${RUSTUP_HOME}" ] && [ -d "${RUSTUP_HOME}" ]; then
-    rustup_root="${RUSTUP_HOME}"
-elif [ -d "${HOME}/.rustup" ]; then
-    rustup_root="${HOME}/.rustup"
-fi
-if [ -n "${rustup_root}" ]; then
-    if which rustup >/dev/null 2>&1; then
-        echo -n 'rustup '
-        export RUSTUP_HOME="${rustup_root}"
-    fi
-fi
-
-# rust cargo
-if [ -n "${CARGO_HOME}" ] && [ -d "${CARGO_HOME}" ]; then
-    cargo_root="${CARGO_HOME}"
-elif [ -s "${HOME}/.cargo" ]; then
-    cargo_root="${HOME}/.cargo"
-fi
-if [ -n "${cargo_root}" ]; then
-    if which cargo >/dev/null 2>&1; then
-        echo -n 'cargo '
-        export CARGO_HOME="${cargo_root}"
-        if [ -f "${cargo_root}/env" ]; then
-            source "${cargo_root}/env"
-        fi
-    fi
-fi
+safe_source "${ORG_DIR}/common_sh_toolchains"
 
 export HISTFILE="${HISTRY_DIRECTORY}/bash_history"
 
@@ -213,7 +95,10 @@ bind '"\e\C-?": backward-kill-line' # iTerm2 Custom Key Bindings, Cmd + delete t
 # 他にも結構色々弄ってるかも…。
 
 # bash_completion
-if [ -s '/opt/homebrew/etc/bash_completion' ]; then
+if [ -s '/opt/homebrew/etc/profile.d/bash_completion.sh' ]; then
+    echo -n 'bash_completion '
+    source '/opt/homebrew/etc/profile.d/bash_completion.sh'
+elif [ -s '/opt/homebrew/etc/bash_completion' ]; then
     echo -n 'bash_completion '
     source '/opt/homebrew/etc/bash_completion'
 elif [ -s '/usr/local/etc/bash_completion' ]; then
@@ -224,17 +109,17 @@ elif [ -s '/etc/bash_completion' ]; then
     source '/etc/bash_completion'
 fi
 
-# uv
-if which uv >/dev/null 2>&1; then
+# Homebrew でインストールした uv は補完ファイルも配置するので、すでに登録されていれば生成しない
+if command -v uv >/dev/null 2>&1 && ! complete -p uv >/dev/null 2>&1; then
     echo -n 'uv '
     eval "$(uv generate-shell-completion bash)"
-    if which uvx >/dev/null 2>&1; then
-        echo -n 'uvx '
-        eval "$(uvx --generate-shell-completion bash)"
-    fi
+fi
+if command -v uvx >/dev/null 2>&1 && ! complete -p uvx >/dev/null 2>&1; then
+    echo -n 'uvx '
+    eval "$(uvx --generate-shell-completion bash)"
 fi
 
-if [ "$(uname)" = 'Darwin' ]; then
+if [[ "${OSTYPE}" == darwin* ]]; then
     # homebrew で入れた curl-ca-bundle
     [ -r '/usr/local/opt/curl-ca-bundle/share/ca-bundle.crt' ] && export SSL_CERT_FILE='/usr/local/opt/curl-ca-bundle/share/ca-bundle.crt'
     [ -r '/opt/homebrew/opt/curl-ca-bundle/share/ca-bundle.crt' ] && export SSL_CERT_FILE='/opt/homebrew/opt/curl-ca-bundle/share/ca-bundle.crt'
@@ -266,7 +151,7 @@ unset COLOR_GREEN_BOLD COLOR_RED_BOLD COLOR_OFF
 unset -f safe_source
 
 # Mac /etc/sshd_config check
-if [ "$(uname)" = 'Darwin' ]; then
+if [[ "${OSTYPE}" == darwin* ]]; then
     source "${ORG_DIR}/check_osx_sshd_config"
     source "${ORG_DIR}/check_osx_letsencrypt_config"
 fi

@@ -1,0 +1,74 @@
+# If not running interactively, don't do anything
+[ -z "${PS1}" ] && return
+
+# シェル名を渡さないと、init は ps で親プロセスからシェルを判定し、判定できなければ $SHELL 向けのスクリプトを出力する
+if [ -n "${ZSH_VERSION}" ]; then
+    toolchain_shell='zsh'
+else
+    toolchain_shell='bash'
+fi
+
+# 変数の間接参照は zsh と bash で書き方が異なるため、現在の値も引数で受け取る
+function select_toolchain_root() {
+    toolchain_root=''
+    if [ -n "$1" ] && [ -d "$1" ]; then
+        toolchain_root="$1"
+        return 0
+    fi
+    shift
+    local candidate
+    for candidate in "$@"; do
+        if [ -s "${candidate}" ]; then
+            toolchain_root="${candidate}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# goenv は --no-rehash の動作を確認していないため、rehash を省略しない
+if select_toolchain_root "${GOENV_ROOT}" "${HOME}/.goenv" '/opt/homebrew/var/goenv' '/opt/homebrew/opt/goenv' '/usr/local/var/goenv' '/usr/local/opt/goenv' \
+    && command -v goenv >/dev/null 2>&1; then
+    echo -n 'goenv '
+    export GOENV_ROOT="${toolchain_root}"
+    eval "$(goenv init - "${toolchain_shell}")"
+fi
+
+# rehash は install 時と、pip や gem でのインストール時に各ツールが実行するため、起動のたびに実行する必要はない。
+# nodenv は npm install -g の後に nodenv rehash を手動で実行する。
+if select_toolchain_root "${NODENV_ROOT}" "${HOME}/.nodenv" '/opt/homebrew/var/nodenv' '/opt/homebrew/opt/nodenv' '/usr/local/var/nodenv' '/usr/local/opt/nodenv' \
+    && command -v nodenv >/dev/null 2>&1; then
+    echo -n 'nodenv '
+    export NODENV_ROOT="${toolchain_root}"
+    eval "$(nodenv init - --no-rehash "${toolchain_shell}")"
+fi
+
+if select_toolchain_root "${RBENV_ROOT}" "${HOME}/.rbenv" '/opt/homebrew/var/rbenv' '/opt/homebrew/opt/rbenv' '/usr/local/var/rbenv' '/usr/local/opt/rbenv' \
+    && command -v rbenv >/dev/null 2>&1; then
+    echo -n 'rbenv '
+    export RBENV_ROOT="${toolchain_root}"
+    eval "$(rbenv init - --no-rehash "${toolchain_shell}")"
+fi
+
+if select_toolchain_root "${PYENV_ROOT}" "${HOME}/.pyenv" '/opt/homebrew/var/pyenv' '/opt/homebrew/opt/pyenv' '/usr/local/var/pyenv' '/usr/local/opt/pyenv' \
+    && command -v pyenv >/dev/null 2>&1; then
+    echo -n 'pyenv '
+    export PYENV_ROOT="${toolchain_root}"
+    eval "$(pyenv init - --no-rehash "${toolchain_shell}")"
+fi
+
+if select_toolchain_root "${RUSTUP_HOME}" "${HOME}/.rustup" && command -v rustup >/dev/null 2>&1; then
+    echo -n 'rustup '
+    export RUSTUP_HOME="${toolchain_root}"
+fi
+
+if select_toolchain_root "${CARGO_HOME}" "${HOME}/.cargo" && command -v cargo >/dev/null 2>&1; then
+    echo -n 'cargo '
+    export CARGO_HOME="${toolchain_root}"
+    if [ -f "${toolchain_root}/env" ]; then
+        source "${toolchain_root}/env"
+    fi
+fi
+
+unset toolchain_shell toolchain_root
+unset -f select_toolchain_root
