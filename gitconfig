@@ -109,7 +109,7 @@
     lga    = log --graph --all --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit --date=relative
 
     # diff関連
-    dff  = !git diff --name-only --relative --diff-filter=d | grep -v -e '.svg' -e '.png' -e 'package-lock.json' -e 'yarn.lock' -e 'Gemfile.lock' | ((which batcat > /dev/null 2>&1 && xargs batcat --diff) || (which bat > /dev/null 2>&1 && xargs bat --diff) || (echo 'bat or batcat command required.' && exit 1) )
+    dff  = !git diff --name-only --relative --diff-filter=d | grep -v -F -e '.svg' -e '.png' -e 'package-lock.json' -e 'yarn.lock' -e 'Gemfile.lock' | ((which batcat > /dev/null 2>&1 && xargs batcat --diff) || (which bat > /dev/null 2>&1 && xargs bat --diff) || (echo 'bat or batcat command required.' && exit 1) )
     df   = diff --diff-algorithm=histogram --ignore-space-change --ignore-blank-lines
     dfw  = df --color-words    # 単語単位でいろつけてdiff
     dfc  = df --cached         # addされているものとのdiff
@@ -129,7 +129,7 @@
     ll = ls-tree --full-name HEAD
 
     # デフォルトで exclude するやつ。 && : が重要で、引数の場所を変更しつつ、最後に入ってくるものを無視できる。
-    grep-with-exclude = !git grep --line-number -I --show-function --heading --break $@ -- ':!*.svg' ':!*/package-lock.json' ':!*/yarn.lock' ':!*/Gemfile.lock' && :
+    grep-with-exclude = !git grep --line-number -I --show-function --heading --break \"$@\" -- ':!*.svg' ':!package-lock.json' ':!*/package-lock.json' ':!yarn.lock' ':!*/yarn.lock' ':!Gemfile.lock' ':!*/Gemfile.lock' && :
     g = grep-with-exclude --ignore-case
     G = grep-with-exclude
     # fgrep

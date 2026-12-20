@@ -156,5 +156,7 @@ if [[ "${OSTYPE}" == darwin* ]]; then
     source "${ORG_DIR}/check_osx_letsencrypt_config"
 fi
 
+unset C_DIR ORG_DIR
+
 # LM Studio が勝手に弄って最悪なのだが https://github.com/lmstudio-ai/lmstudio-bug-tracker/issues/656#issuecomment-2938234807 に Workaround があった。
 # /Users/dnpp/.cache/lm-studio/bin

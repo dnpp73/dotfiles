@@ -164,8 +164,8 @@ echo ''
 if [ "$(uname)" = 'Darwin' ]; then
     echo " [$(basename "$0")] --- install iTerm2 Shell Integration for zsh ---"
     if [ ! -f "${HOME}/.iterm2_shell_integration.zsh" ]; then
-        echo " [$(basename "$0")] curl -fsSL https://iterm2.com/misc/zsh_startup.in > ${HOME}/.iterm2_shell_integration.zsh"
-        curl -L 'https://iterm2.com/misc/zsh_startup.in' >"${HOME}/.iterm2_shell_integration.zsh"
+        echo " [$(basename "$0")] curl -fsSL -o ${HOME}/.iterm2_shell_integration.zsh https://iterm2.com/misc/zsh_startup.in"
+        curl -fsSL -o "${HOME}/.iterm2_shell_integration.zsh" 'https://iterm2.com/misc/zsh_startup.in'
     else
         echo " [$(basename "$0")] already exists iTerm2 Shell Integration for zsh"
     fi

@@ -21,4 +21,4 @@ setlocal expandtab
 " 文法チェック
 "----------------------------------------------------
 setlocal makeprg=ruby\ -c\ %
-setlocal errorformat=%m\ in\ %f\ on\ line\ %l
+setlocal errorformat=ruby:\ %f:%l:\ %m,%f:%l:\ %m,%-G%.%#

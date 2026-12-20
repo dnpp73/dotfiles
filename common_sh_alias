@@ -28,7 +28,7 @@ elif command -v exa >/dev/null 2>&1; then
     tree_command="exa --tree --header --long --classify --group --time-style=${time_style} ${alias_color}"
     alias ls="${ls_command}"
     # --all を 2 回重ねると . と .. も表示される。
-    alias l="${ls_command} --header --all -all --long"
+    alias l="${ls_command} --header --all --all --long"
     alias ll="${ls_command} --header --long"
 
     alias tree="${tree_command}"
@@ -91,12 +91,12 @@ if command -v batcat >/dev/null 2>&1; then
 fi
 
 # bat
-if which bat >/dev/null 2>&1; then
+if command -v bat >/dev/null 2>&1; then
     alias cat='bat'
 fi
 
 # colorprintenv
-if which bat >/dev/null 2>&1; then
+if command -v bat >/dev/null 2>&1; then
     function colorprintenv() {
         # 上で cat を bat に alias しているのが利いているか確認するのも兼ねて cat にしたけど、ちゃんと動いている。
         printenv "$@" | cat --language=sh --style=plain --paging=never --color=always

@@ -28,7 +28,7 @@ set writebackup
 " スワップファイルを作るディレクトリ
 "set directory=~/.vimswap
 " crontabの編集の時に困るので
-set backupskip=/tmp/*,/private/tmp/*
+set backupskip+=/tmp/*,/private/tmp/*
 
 "----------------------------------------------------
 " 検索関係
@@ -204,7 +204,7 @@ if has('gui_macvim')
     " 縦に分割されたウィンドウの左側にスクロールバーを表示しない"
     set guioptions-=L
     " 水平スクロールバーを表示しない"
-    set guioptions=-b
+    set guioptions-=b
     " tab を GUI で"
     set guioptions=e
     " アンチエイリアス有効
@@ -238,23 +238,3 @@ let g:copilot_filetypes = {}
 let g:copilot_filetypes['gitcommit'] = v:true
 let g:copilot_filetypes['markdown'] = v:true
 let g:copilot_filetypes['yaml'] = v:true
-
-function s:append_diff() abort
-    let git_root = system('git rev-parse --show-toplevel | tr -d "\n"')
-    if v:shell_error
-        return
-    endif
-
-    call append(line('$'), '# Below are the diffs of the staged changes.')
-    call append(line('$'), '#')
-
-    let diff_cached = system('git --no-pager -C ' . shellescape(git_root) . ' diff --cached --no-color --ignore-space-change --ignore-blank-lines --minimal --function-context --unified=0')
-    let comment_diff_cached = join(map(split(diff_cached, '\n'), {idx, line -> '# ' . line}), "\n")
-    call append(line('$'), split(comment_diff_cached, '\n'))
-
-    let diff = system('git --no-pager -C ' . shellescape(git_root) . ' diff --no-color --no-ext-diff --ignore-space-change --ignore-blank-lines --minimal --function-context --unified=0')
-    let comment_diff = join(map(split(diff, '\n'), {idx, line -> '# ' . line}), "\n")
-    call append(line('$'), split(comment_diff, '\n'))
-endfunction
-
-"autocmd BufReadPost COMMIT_EDITMSG call s:append_diff()

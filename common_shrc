@@ -393,9 +393,6 @@ if src_hilite_lesspipe_path="$(command -v src-hilite-lesspipe.sh)"; then
     export LESSOPEN="| ${src_hilite_lesspipe_path} %s"
 fi
 
-# これを設定しないと日本語がでない less もあるので一応入れておく。
-export JLESSCHARSET='japanese-ujis'
-
 # MAN を bat でオシャレに見る。
 if command -v bat >/dev/null 2>&1; then
     export MANPAGER="sh -c 'col -bx | bat -l man -p'"
