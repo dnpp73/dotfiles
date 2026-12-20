@@ -30,18 +30,19 @@ fi
 # 上の方が優先度が低い。ディレクトリがあれば追加していく。
 MANPATH=''
 MANPATHS=(
-    # homebrew Intel
     '/usr/X11/man'
     '/usr/share/man'
     '/usr/local/share/man'
-    '/usr/local/opt/mysql-client@8.0/share/man'
-    '/usr/local/opt/openjdk/libexec/openjdk.jdk/Contents/Home/man'
-    '/usr/local/opt/coreutils/libexec/gnuman'
-    '/usr/local/opt/findutils/libexec/gnuman'
-    '/usr/local/opt/gnu-sed/libexec/gnuman'
-    '/usr/local/opt/gawk/libexec/gnuman'
-    '/usr/local/opt/gnu-tar/libexec/gnuman'
-    '/usr/local/opt/grep/libexec/gnuman'
+
+    # # homebrew Intel
+    # '/usr/local/opt/mysql-client@8.0/share/man'
+    # '/usr/local/opt/openjdk/libexec/openjdk.jdk/Contents/Home/man'
+    # '/usr/local/opt/coreutils/libexec/gnuman'
+    # '/usr/local/opt/findutils/libexec/gnuman'
+    # '/usr/local/opt/gnu-sed/libexec/gnuman'
+    # '/usr/local/opt/gawk/libexec/gnuman'
+    # '/usr/local/opt/gnu-tar/libexec/gnuman'
+    # '/usr/local/opt/grep/libexec/gnuman'
 
     # homebrew Apple M1
     '/opt/homebrew/share/man'
@@ -311,21 +312,21 @@ export CXXFLAGS
 # 上の方が優先度が低い。ディレクトリがあれば追加していく。
 PKG_CONFIG_PATH=''
 PKG_CONFIG_PATHS=(
-    # homebrew Intel
-    '/usr/local/opt/libffi/lib/pkgconfig'
-    '/usr/local/opt/openssl@1.1/lib/pkgconfig'
-    '/usr/local/opt/openssl@3/lib/pkgconfig'
-    '/usr/local/opt/mysql@5.7/lib/pkgconfig'
-    '/usr/local/opt/mysql-client@8.0/lib/pkgconfig'
-    '/usr/local/opt/sqlite/lib/pkgconfig'
-    '/usr/local/opt/icu4c/lib/pkgconfig'
-    '/usr/local/opt/ncurses/lib/pkgconfig'
-    '/usr/local/opt/tcl-tk/lib/pkgconfig'
-    '/usr/local/opt/tcl-tk@8/lib/pkgconfig'
-    '/usr/local/opt/binutils/lib/pkgconfig'
-    '/usr/local/opt/zlib/lib/pkgconfig'
-    '/usr/local/opt/bzip2/lib/pkgconfig'
-    '/usr/local/opt/openblas/lib/pkgconfig'
+    # # homebrew Intel
+    # '/usr/local/opt/libffi/lib/pkgconfig'
+    # '/usr/local/opt/openssl@1.1/lib/pkgconfig'
+    # '/usr/local/opt/openssl@3/lib/pkgconfig'
+    # '/usr/local/opt/mysql@5.7/lib/pkgconfig'
+    # '/usr/local/opt/mysql-client@8.0/lib/pkgconfig'
+    # '/usr/local/opt/sqlite/lib/pkgconfig'
+    # '/usr/local/opt/icu4c/lib/pkgconfig'
+    # '/usr/local/opt/ncurses/lib/pkgconfig'
+    # '/usr/local/opt/tcl-tk/lib/pkgconfig'
+    # '/usr/local/opt/tcl-tk@8/lib/pkgconfig'
+    # '/usr/local/opt/binutils/lib/pkgconfig'
+    # '/usr/local/opt/zlib/lib/pkgconfig'
+    # '/usr/local/opt/bzip2/lib/pkgconfig'
+    # '/usr/local/opt/openblas/lib/pkgconfig'
 
     # homebrew Apple M1
     '/opt/homebrew/opt/libffi/lib/pkgconfig'

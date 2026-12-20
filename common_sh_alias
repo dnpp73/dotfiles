@@ -3,7 +3,7 @@
 # If not running interactively, don't do anything
 [ -z "${PS1}" ] && return
 
-alias_color='--color=always'
+alias_color='--color=auto'
 
 # ls
 # eza は exa の fork で、開発が止まっている exa の後継
@@ -14,8 +14,8 @@ alias_color='--color=always'
 ls_command=''
 time_style='long-iso' # default, iso, long-iso, full-iso, relative, +<FORMAT> (E.g., +%Y-%m-%d %H:%M => 2023-09-30 13:00
 if command -v eza >/dev/null 2>&1; then
-    ls_command="eza --classify --group --time-style=${time_style} ${alias_color} --color-scale=all --color-scale-mode=gradient"
-    tree_command="eza --tree --header --long --classify --group --time-style=${time_style} ${alias_color} --color-scale=all --color-scale-mode=gradient"
+    ls_command="eza --classify=auto --group --time-style=${time_style} ${alias_color} --color-scale=all --color-scale-mode=gradient"
+    tree_command="eza --tree --header --long --classify=auto --group --time-style=${time_style} ${alias_color} --color-scale=all --color-scale-mode=gradient"
     alias ls="${ls_command}"
     # --all を 2 回重ねると . と .. も表示される。
     alias l="${ls_command} --header --all --all --long"
@@ -99,7 +99,7 @@ fi
 if command -v bat >/dev/null 2>&1; then
     function colorprintenv() {
         # 上で cat を bat に alias しているのが利いているか確認するのも兼ねて cat にしたけど、ちゃんと動いている。
-        printenv "$@" | cat --language=sh --style=plain --paging=never --color=always
+        printenv "$@" | cat --language=sh --style=plain --paging=never --color=auto
     }
     alias printenv='colorprintenv'
 fi
